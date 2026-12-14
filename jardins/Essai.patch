@@ -1,53 +1,512 @@
 diff --git a/source/src/city.js b/source/src/city.js
-index d54495b..b685d4a 100644
+index d54495b..eec19da 100644
 --- a/source/src/city.js
 +++ b/source/src/city.js
-@@ -296,5 +296,27 @@ function populate({ type, put, paint, MAP, balRun, gH, hard, wm }) {
+@@ -296,5 +296,67 @@ function populate({ type, put, paint, MAP, balRun, gH, hard, wm }) {
    for(const [x,z,a,s]of [[321,195,0,.5],[235,-310,PI/2,.45],[-130,215,0,.45]])put(tBoat,x,WATER+.02,z,s,qYaw(a));
    for (let i = 0; i < 16; i++) { const z = rr(-1800, 1800), x = nileX(z) + rr(70, NILE_W - 70); put(tBoat, x, 0.05, z, 1, qYaw((rng() < 0.5 ? 1 : -1) * PI / 2 + rr(-0.35, 0.35))); }
    for (let i = 0; i < 6; i++) { const t = rr(0, TAU), r = (RB.gar(t) + RB.out(t)) / 2, x = r * cos(t), z = r * sin(t); if (onBridge(x, z, 12)) continue; put(tBoat, x, WATER + 0.02, z, 0.8, qYaw(-t + PI / 2 * (rng() < 0.5 ? 1 : -1))); }
-+  // P3 garden study. Independent seed so the rest of the city stays identical.
++  // Gardens of the first footbridge. One shared mesh per species and LOD.
 +  rng = RNG(73508);
-+  const gardenDetail = QL(1, .7, .4);
-+  for (const [cx, side, count] of [[333,1,15],[325,1,8],[308,-1,7],[298,1,11],[329,-1,4]]) {
-+    for (let j = 0; j < ceil(count * gardenDetail); j++) {
-+      const t = (j + .5) / ceil(count * gardenDetail), x = cx + 9 * (t - .5);
-+      const edge = 130 + side * 11;
-+      if (onBridge(x,130,1)) continue;
-+      const z = edge - side * (1.45 + sin(t * PI) * rr(.4,2.1));
-+      if (j % 2 === 0) put(tPap,x,WATER-.24,edge-side*.85,rr(.52,.96),qYaw(rng()*TAU),tintOf('papyrus',0),rr(.8,1.15));
-+      put(tLily,x,WATER+.006,z,rr(.38,.72),qYaw(rng()*TAU),tintOf('lily',j%3 ? 4 : 3));
++  const botanical = (name, seed, near) => {
++    const far = gardenMesh(name,0,seed);
++    return type(LV===2?[far]:[gardenMesh(name,1,seed),far],K.SOLID,near,1e9,125);
++  };
++  const pads=botanical('pad',0,22), blue=botanical('lotus',7,36), ivory=botanical('lotus',6,36);
++  const reeds=botanical('reed',4,35), flowers=[botanical('vine',53,34),botanical('vine',9,34)];
++  for(const [cx,side,length] of [[333,1,14],[325,1,4],[308,-1,8],[298,1,11],[329,-1,5],[287,-1,7],[342,-1,4]]){
++    const edge=130+side*11, n=ceil(length*QL(2.4,1.8,1.15));
++    for(let i=0;i<n;i++){
++      const t=(i+.5)/n,x=cx+length*(t-.5);
++      if(onBridge(x,130,1.4))continue;
++      if(i%4===0)put(reeds,x,WATER-.2,edge-side*.89,rr(.52,1.1),qYaw(rng()*TAU));
++      const w=sin(PI*t)*(side>0?4.1:1.55);
++      for(let j=0;j<QL(4,3,2);j++){
++        const z=edge-side*(.7+(j+rng())*(.65+w)/QL(4,3,2));
++        put(pads,x,WATER+rr(-.009,.025),z,rr(.54,1.12),qYaw(rng()*TAU));
++        if(j===1 && i%3===0)put(i%2?blue:ivory,x+.12,WATER,z-.12,rr(.85,1.5),qYaw(rng()*TAU));
++      }
 +    }
 +  }
-+  for (const [cx, side, count] of [[330,-1,8],[308,1,4],[296,-1,5],[340,1,3]]) {
-+    const n = ceil(count * gardenDetail);
-+    for(let j=0;j<n;j++){
-+      const u=(j+.5)/n, x=cx+count*1.35*(u-.5);
-+      if(onBridge(x,130,1.6)) continue;
-+      put(vines[j%3],x,LAND+.08,130+side*(11-rr(.18,.37)),.76+.59*sin(PI*u),
-+          qYaw(side===1?PI:0),tintOf('shrub',j%4===0?5:0),rr(.92,1.18));
++  for(const [cx,side,n] of [[331,-1,8],[309,1,4],[297,-1,6],[340,1,3],[286,1,4]]){
++    for(let i=0;i<n;i++){
++      const u=(i+.5)/n,x=cx+n*1.57*(u-.5);
++      if(onBridge(x,130,1.4))continue;
++      put(flowers[i%2],x,LAND+.12,130+side*10.91,rr(.9,1.14),
++        qYaw(side===1?PI:0),0xffffffff,.51+1.01*sin(PI*u));
 +    }
 +  }
++  // The edge of the floating bed reaches towards the foreground in an arc.
++  for(let i=0;i<QL(39,30,17);i++){
++    const t=i/QL(39,30,17), x=335+6*t, z=137-2.7*sin(t*2.35)+rr(-.74,.74);
++    put(pads,x,WATER+rr(-.005,.022),z,rr(.65,1.24),qYaw(rng()*TAU));
++    if(i%7===1)put(i%2?blue:ivory,x,WATER,z,rr(1.05,1.38),qYaw(rng()*TAU));
++  }
++  // The opposing quay closes the view down the canal.
++  for(const z of [121,123,128,129.7,137,139]){
++    put(flowers[z<130?0:1],256.09,LAND+.12,z,1.18,qYaw(PI/2));
++    put(reeds,257.25,WATER-.2,z,rr(.63,1.12),qYaw(rng()*TAU));
++  }
++  // Twin turquoise faience bands. Interrupt them at the bridge and at junctions.
++  const course=new MB();
++  for(const side of [-1,1])for(const [start,end] of [[277,314.7],[321.3,349]]){
++    const z=130+side*11;
++    for(const [lo,hi,d,material] of [[9.38,9.46,.11,M.TRIM],[9.46,9.79,.075,M.PAINT],
++      [9.79,9.83,.09,M.GOLD],[9.83,10.03,.15,M.TRIM]]){
++      course.mat=material;course.ea=material===M.PAINT?PC.TURQ:0;
++      course.box(start,lo,z-d,end,hi,z+d,.015);
++    }
++    // Raised fan of five gold lotus petals every 90 cm, on both banks.
++    course.mat=M.GOLD;course.ea=0;
++    for(let x=start+.44;x<end-.3;x+=.9){
++      for(let k=-2;k<=2;k++){
++        const a=k*.52,c=cos(a),s=sin(a),h=.25-.023*abs(k);
++        const point=(t,w)=>[x+s*h*t+w*c,9.498+c*h*t-w*s,z-side*.079];
++        const poly=[point(0,0),point(.62,.043),point(1,0),point(.62,-.043)];
++        course.poly(side===-1?poly:poly.reverse(),[0,0,-side]);
++      }
++    }
++  }
++  put(type([course.build()],K.SOLID),0,0,0);
    if (AUTO) {window.__planting={trees:nTree,palms:nPalm,palmsInCity:nCityPalm,esplanadeFountains};console.log(`${nTree} trees, ${nCityPalm} city palms, ${hard.boxes.length / 5} solid boxes`);}
  }
+diff --git a/source/src/egypt.js b/source/src/egypt.js
+index d51532f..770e170 100644
+--- a/source/src/egypt.js
++++ b/source/src/egypt.js
+@@ -11,6 +11,35 @@ function meshPalm(seed, lod) {
+   const top=pts[n],nf=[20,16,12,9,7][lod],steps=[22,14,7,4,3][lod],teeth=lod<2;
+   for(let f=0;f<nf;f++){
+     const az=f/nf*TAU*2.618+rng()*.3,el=(60-96*pow(rng(),.75))*DEG,len=4.3+rng()*1.4,phase=rng();
++    if(lod<=1) {
++      // A tapered rachis and individually drooping pinnae. The close and
++      // middle models share the crown seed and the centreline of each leaf.
++      const count=lod===0?36:20, dx=cos(az), dz=sin(az);
++      const V=(t,k,w,dip,delta,light)=>{
++        const reach=len*cos(el)*t+delta;
++        const y=top[1]+.2+len*(sin(el)*t-.62*t*t)-dip;
++        mb.mat=M.PALM;mb.ea=round(127+122*k);mb.eb=round(t*255);mb.ec=round(255*phase);
++        return mb.v(top[0]+dx*reach-dz*w*k,y,top[2]+dz*reach+dx*w*k,
++          dx*(1.24*t-sin(el))-dz*k*.49,.85,dz*(1.24*t-sin(el))+dx*k*.49,light);
++      };
++      for(let j=0;j<count;j++){
++        const t=j/count,u=(j+1)/count;
++        const h=.058*(1.-t)+.015;
++        mb.quad(V(t,-1,h,0,0,.8),V(t,1,h,0,0,.9),V(u,1,h,0,0,.9),V(u,-1,h,0,0,.8));
++        if(!j)continue;
++        for(const k of [-1,1]){
++          const v=.5+.5*sin(j*91.7+k*32+phase*40);
++          const w=pow(sin(t*PI),.68)*(.59+.26*v)*(1.12-.25*t), drop=w*(.32+.54*v);
++          const shift=.15+.46*t+.09*v;
++          const root=V(t,0,0,0,0,.74), end=V(u,0,0,0,0,.78);
++          const a=V(t,k,w*.6,drop*.35,shift*.5,.92);
++          const b=V(u,k,w*.6,drop*.35,shift*.5-.018,.96);
++          mb.quad(root,a,b,end);
++          mb.tri(a,V(u,k,w,drop,shift,1),b);
++        }
++      }
++      continue;
++    }
+     const side=[-sin(az),0,cos(az)],rows=[];
+     for(let j=0;j<=steps;j++){
+       const t=j/steps,reach=len*cos(el)*t,y=top[1]+.2+len*(sin(el)*t-.62*t*t);
+@@ -320,3 +349,78 @@ function meshFountainFlow() {
+   }
+   return mb.build();
+ }
++
++// Botanical details for the P3 canal. Folded blades have a midrib and two
++// faces so a view from below the water also sees the underside.
++function gardenMesh(species, detail, seed) {
++  const b = new MB(), rand = RNG(seed), turn = 2.39996323, backs=[];
++  b.mat = M.DECOR;
++  const blade = (p, a, reach, rise, bow, width, colour, steps, fold=.3) => {
++    b.ea=colour;
++    const c=cos(a), s=sin(a);
++    for(let j=0;j<=steps;j++){
++      const t=j/steps, w=width*(.03+.97*pow(max(0,sin(t*PI)),.72));
++      const dy=rise+bow*(1-2*t), len=hypot(reach,dy)||1;
++      b.eb=round(t*255);
++      for(const k of [-1,0,1]){
++        b.ec=127+127*k;
++        const v=b.v(p[0]+c*reach*t-s*w*k,p[1]+rise*t+bow*t*(1-t)+abs(k)*w*fold,
++          p[2]+s*reach*t+c*w*k,-c*dy/len+s*k*fold,reach/len,-s*dy/len-c*k*fold,.63+.37*t);
++        if(k>-1 && j){ b.quad(v-4,v-1,v,v-3); backs.push(b.ni,b.ni+3); b.quad(v-4,v-1,v,v-3); }
++      }
++    }
++  };
++  function stalk(pts,kind=10){
++    b.ea=kind;b.eb=120;b.tube(pts,detail?5:3);
++  }
++  if(species==='lotus'){
++    const h=.14+rand()*.1;
++    stalk([[.13,-1.3,0,.012],[.07,-.32,.1,.011],[0,h,0,.012]]);
++    for(let i=0;i<(detail?28:13);i++){
++      const t=i/(detail?28:13);
++      blade([0,h,0],turn*i,.22-.17*t,.055+.145*t,-.13,.052-.023*t,seed%2?11:12,detail?5:2,.48);
++    }
++    b.ea=13;b.lathe([[.046,h],[.054,h+.056],[.03,h+.08],[0,h+.083]],{seg:10});
++    if(detail)for(let i=0;i<22;i++)blade([0,h+.04,0],i*turn,.055,.05+.045*rand(),.04,.008,13,2);
++  } else if(species==='pad'){
++    const n=detail?40:14;
++    b.ea=14;b.eb=0;
++    const center=b.v(0,.026,0,0,1,0);
++    for(let i=0;i<=n;i++){
++      const a=i/n*(TAU-.35),r=.36+.012*sin(a*7);
++      b.ec=round(i/n*255);b.eb=255;
++      const v=b.v(cos(a)*r,.05+.012*sin(a*5)+.028*cos(a),sin(a)*r,-.08,1,.04);
++      if(i){b.tri(center,v,v-1);backs.push(b.ni);b.tri(center,v,v-1);}
++    }
++  } else if(species==='reed'){
++    for(let i=0;i<(detail?14:7);i++){
++      const a=i*turn, r=.14+.46*rand(),x=r*cos(a),z=r*sin(a),h=1+rand()*1.8;
++      stalk([[0,-.7,0,.031],[x*.65,h*.5,z*.65,.022],[x,h,z,.013]]);
++      for(let j=0;j<(detail?37:11);j++)
++        blade([x,h,z],j*turn,.12+.31*rand(),rand()*.44-.18,.16+rand()*.52,detail?.012:.028,15,detail?3:2);
++    }
++    for(let i=0;i<(detail?48:19);i++)blade([0,-.28,0],i*turn,.25+.89*rand(),.42+rand(),1.4,.048,10,5);
++  } else {
++    // Cascading bougainvillea, local +z points into the water.
++    for(let i=0;i<8;i++){
++      const x=(i-3.5)*.24, len=.38+rand()*1.85, phase=rand()*TAU, pts=[];
++      for(let j=0;j<=10;j++){
++        const t=j/10, p=[x+.14*sin(phase+t*6),.26-len*t,.17+.14*cos(phase+t*4)+.22*sin(PI*t)];
++        pts.push([...p,.023*(1-.8*t)]);
++        for(let l=0;l<(detail?5:2);l++)blade(p,rand()*TAU,.12+rand()*.16,.2*rand()-.13,.26,detail?.07:.105,16,2,-.4);
++        if(rand()<.68){
++          for(let k=0;k<(detail?6:2);k++){
++            const q=[p[0]+.32*(rand()-.5),p[1]+.3*(rand()-.5),p[2]+.12+.11*rand()];
++            for(let l=0;l<3;l++)blade(q,turn*l+k,.08,.105*rand(),.095,detail?.046:.08,17+i%2,2);
++            if(detail)blade(q,0,.017,.05,0,.012,12,2);
++          }
++        }
++      }
++      stalk(pts,19);
++    }
++  }
++  // MB.build aligns triangles with vertex normals, reverse the second face afterwards.
++  const mesh=b.build();
++  for(const i of backs){const t=mesh.ib[i];mesh.ib[i]=mesh.ib[i+1];mesh.ib[i+1]=t;}
++  return mesh;
++}
+diff --git a/source/src/main.js b/source/src/main.js
+index bb2451c..06efeef 100644
+--- a/source/src/main.js
++++ b/source/src/main.js
+@@ -532,7 +532,7 @@ let kf = 0, kb = 0, kl = 0, kr = 0, ku = 0, kd = 0, ks = 0, mdx = 0, mdy = 0, lk
+ let solid = !QP.has('noclip'); // key C
+ let tId = -1, tN = 0, tx = 0, ty = 0, tx0 = 0, ty0 = 0; // touch: steering finger id, fingers down, its position and where it went down
+ // Wheel scales speed (~15% a step); middle button restores 15 m/s, Shift uses 200 m/s.
+-let spd = clamp(+QP.get('spd') || 1, 0.02, 4);
++let spd = clamp(+QP.get('spd') || .36, 0.02, 4);
+ addEventListener('wheel', (e) => { if (!menu) spd = clamp(spd * exp(-(e.deltaMode ? e.deltaY * 33 : e.deltaY) * 0.0014), 0.02, 4); }, { passive: true });
+ addEventListener('mousedown', (e) => { if (!menu && e.button === 1) { e.preventDefault(); spd = 1; } });
+ const FPS = +QP.get('fps') || 0; // optional fps cap (development)
+@@ -558,6 +558,32 @@ function tune() {
+   dynN = dynT = dynMax = dynG = dynGN = 0;
+   if (to !== was) { keep('atlantis', [LV, to < top ? to | 0 : '']); resize(); }
+ }
++// A continuous canal crossing. Tangents ease to a stop before free navigation.
++const RIVER_VIEWS = [
++  [345,8.4,130,150,18,126],
++  [338,7.55,136,321,9.3,136],
++  [335,8,124,326,9,119],
++  [303,8,126,338,10,131]
++];
++let glideTime=-1;
++function glide(dt){
++  glideTime=min(30,glideTime+dt);
++  const t=glideTime/30,u=t*t*(3-2*t);
++  const x=345-49*u;
++  // Sweep towards the lotus bed, arc back across the middle under the deck.
++  const z=130+5.25*sin(2*PI*u), y=8.4-.83*sin(PI*u);
++  const pan=sin(PI*u)*.43*sin(2*PI*u);
++  P6[0]=x;P6[1]=y;P6[2]=z;
++  P6[3]=x-13;P6[4]=y+.62+.45*sin(TAU*u);P6[5]=z+13*pan-.26;
++  aim();
++  if(t===1)glideTime=-1;
++}
++function riverView(i){
++  glideTime=-1;
++  F[VX]=F[VY]=F[VZ]=0;
++  mdx=mdy=lkx=lky=l2x=l2y=0;
++  lookAt(...RIVER_VIEWS[i]);
++}
+ function frame(now) {
+   requestAnimationFrame(frame);
+   if (dead || document.hidden) return;
+@@ -571,6 +597,10 @@ function frame(now) {
+   pollGamepad(dt);
+   if(mechanismPhase){mdx=mdy=lkx=lky=l2x=l2y=0;stepMechanism(dt);render();return;}
+   if(menu){render();return;}
++  if(glideTime>=0){
++    if(kf||kb||kl||kr||ku||kd||mdx||mdy||tN||PAD[0]||PAD[1]||PAD[2]||PAD[3]||PAD[4])glideTime=-1;
++    else{glide(dt);render();return;}
++  }
+   // touch: the finger's offset from where it went down steers like a joystick
+   if (tId >= 0) {
+     const tr = 4 / min(innerWidth, innerHeight); let jx = (tx - tx0) * tr, jy = (ty - ty0) * tr;
+@@ -611,7 +641,8 @@ const key = (e, v) => {
+     default: if (v && !e.repeat) {
+       if (e.code === 'KeyI' && !mob) { hud = !hud; tsOn = hud && hasTS; info.textContent = ''; }
+       else if (e.code === 'KeyC') solid = !solid;
+-      else if (e.code >= 'Digit1' && e.code <= 'Digit6') { lookAt(...POSES[e.code.charCodeAt(5) - 49]); F[VX] = F[VY] = F[VZ] = 0; }
++      else if(e.code>='Digit7' && e.code<='Digit9')riverView(e.code.charCodeAt(5)-54);
++      else if (e.code >= 'Digit1' && e.code <= 'Digit6') { glideTime=-1;lookAt(...POSES[e.code.charCodeAt(5) - 49]); F[VX] = F[VY] = F[VZ] = 0; }
+     }
+   }
+ };
+@@ -648,7 +679,14 @@ document.addEventListener('pointerlockchange', () => { if (!mob) ui(!document.po
+ $('q').querySelectorAll('button').forEach((b, i) => { if (i === 2 - LV) b.className = 'on'; else b.onclick = () => { try { localStorage.atlantis = 2 - i; } catch {} const url=new URL(location.href);url.searchParams.delete('lv');location.href=url.href; }; });
+ 
+ // draw the first frames and wait for the GPU (pipelines compile on first use) before revealing
+-lookAt(...POSES[2]); // canal-level welcome: jade water and reflections fill the free right-hand side
++riverView(clamp(Number(QP.get('rive'))|0,0,3));
++$('crossing').onclick=()=>{
++  riverView(0);glideTime=0;
++  $('d').click();
++};
++for(const button of document.querySelectorAll('[data-river]')){
++  button.onclick=()=>{riverView(+button.dataset.river);$('d').click();};
++}
+ await say('La lumière entre dans la cité…', 1);
+ render(); await Q.onSubmittedWorkDone();
+ setTimeout(() => { keep('atlantisLoad', ''); keep('atlantisLost', ''); }, 15e3); // the load counts as survived after 15 s
+diff --git a/source/src/meshes.js b/source/src/meshes.js
+index bb9c856..da0d15e 100644
+--- a/source/src/meshes.js
++++ b/source/src/meshes.js
+@@ -290,13 +290,38 @@ function bridge(mb, x0, z0, x1, z1, hw, ya, yb, hump, arches, floor, sea = 0) {
+   const top = (u) => mix(ya, yb, u / L) + hump * sin(PI * u / L), pier = min(1.5, L * 0.06), span = (L - pier * (arches + 1)) / arches, wl = sea ? 0 : WATER;
+   const spring = wl + 0.5;
+   // lower outline (u, y): piers to the floor, flat-topped openings (no round arches in Egypt: a corbelled slot)
++  const P = (u, v, y, nx, ny, nz, ao) => mb.v(x0 + ux * u + vx * v, y, z0 + uz * u + vz * v, ux * nx + vx * nz, ny, uz * nx + vz * nz, ao);
+   const low = [[0, floor]];
+   for (let k = 0; k < arches; k++) {
+     const a = pier + k * (span + pier), rise = min(top(a + span / 2) - 0.75 - spring, span * 0.5), cb = min(0.5, span * 0.1);
++    if(x0===318 && abs(z0-118.6)<.01){
++      // Follow the deck camber through the soffit, with individual cut stones.
++      low.push([a,floor]);
++      const blocks=27, height=u=>top(u)-.95;
++      for(let j=0;j<=blocks;j++){
++        const u=a+span*j/blocks;
++        low.push([u,height(u)]);
++        if(!j)continue;
++        const u0=u-span/blocks+.009,u1=u-.009;
++        mb.mat=M.TRIM;
++        for(const sd of [-1,1]){
++          const v=sd*(hw+.047);
++          const edge=(x,h)=>P(x,v,height(x)+h,0,0,sd,.9);
++          const face=[edge(u0,0),edge(u1,0),edge(u1,.49),edge(u0,.49)];
++          mb.quad(...(sd<0?face.reverse():face));
++          for(const [x,sign] of [[u0,-1],[u1,1]]){
++            const corner=(z,h)=>P(x,z,height(x)+h,sign,0,0,.62);
++            const end=[corner(sd*hw,0),corner(v,0),corner(v,.49),corner(sd*hw,.49)];
++            mb.quad(...(sign===sd?end.reverse():end));
++          }
++        }
++      }
++      low.push([a+span,floor]);
++      continue;
++    }
+     low.push([a, floor], [a, spring], [a, spring + rise - cb], [a + cb, spring + rise], [a + span - cb, spring + rise], [a + span, spring + rise - cb], [a + span, spring], [a + span, floor]);
+   }
+   low.push([L, floor]);
+-  const P = (u, v, y, nx, ny, nz, ao) => mb.v(x0 + ux * u + vx * v, y, z0 + uz * u + vz * v, ux * nx + vx * nz, ny, uz * nx + vz * nz, ao);
+   const ln = profNormals(low.map((p) => [p[0], -p[1]]), 40);
+   for (let i = 0; i < low.length - 1; i++) {
+     const a = low[i], b = low[i + 1], n0 = ln[i][0], n1 = ln[i][1];
+diff --git a/source/src/sh_base.js b/source/src/sh_base.js
+index b4e6e10..81708bc 100644
+--- a/source/src/sh_base.js
++++ b/source/src/sh_base.js
+@@ -340,7 +340,9 @@ fn clouds(rd: vec3f, base: vec3f) -> vec3f {
+   return mix(base, col, dn * view.look3.x * 1.43 * far * ss(.012, .05, rd.y) * ss(0.,.06,view.look2.w));
+ }
+ fn sky(rd: vec3f, disc: bool) -> vec3f {
+-  var c = skyLut(rd);
++  // A cooler vault above the sunlit haze, kept neutral towards the solar disc.
++  let zenith=ss(.025,.43,rd.y)*(1.-ss(.82,.99,dot(rd,view.sun.xyz)));
++  var c = skyLut(rd)*mix(vec3f(1.),vec3f(.73,1.14,1.68),zenith);
+   if (disc) {
+     // disc and a soft round glare, no rays
+     let mu = sat(dot(rd, view.sun.xyz));
+@@ -449,6 +451,26 @@ fn hgt(p: vec2f, t: f32) -> f32 {
+   }
+   return h;
+ }
++// Nearest two moving wave foci. Wrapped integer seeds keep the edges
++// continuous. The texture's mip chain filters narrow lines at distance.
++fn causticNet(p:vec2f,t:f32)->f32{
++  let phase=6.2831853*p;
++  let q=p*8.+.17*sin(phase.yx*3.+t*.42)+.085*cos(phase*5.-phase.yx*2.+t*.6);
++  let base=floor(q);let f=fract(q);
++  var d1=9.;var d2=9.;
++  for(var j=-1;j<=1;j++){
++    for(var i=-1;i<=1;i++){
++      let offset=vec2f(f32(i),f32(j));
++      let seed=hsh(fract((base+offset)/8.)*8.);
++      let center=.5+.36*sin(seed*6.283+t*vec2f(.52,.39));
++      let delta=offset+center-f;
++      let d=dot(delta,delta);
++      d2=min(d2,max(d1,d));d1=min(d1,d);
++    }
++  }
++  let gap=sqrt(d2)-sqrt(d1);
++  return (1.-ss(.002,.047,gap))*1.68+(1.-ss(.0,.14,gap))*.48;
++}
+ fn caus(p: vec2f, t: f32) -> f32 {
+   var q = p * 6.283; var c = 0.;
+   for (var i = 1; i <= 3; i++) {
+@@ -460,7 +482,8 @@ fn caus(p: vec2f, t: f32) -> f32 {
+ @fragment fn fs(@builtin(position) fc: vec4f) -> @location(0) vec4f {
+   let p = fc.xy / ${WAVEPX}.; let t = u.x; let e = 1. / 512.;
+   let h = hgt(p, t); let sl = vec2f(hgt(p + vec2f(e, 0.), t) - h, hgt(p + vec2f(0., e), t) - h) / e * .012;
+-  let c = pow(sat(caus(p, t * 1.4) * .32), 1.7) * 2.6;
++  var c = pow(sat(caus(p, t * 1.4) * .32), 1.7) * 2.6;
++  if(LV<2){c=.57*c+causticNet(p,t);}
+   // filaments: thin bright threads drifting along +x
+   let q = vec2f(p.x - t * .03, p.y); var f = 0.;
+   for (var i = 1; i <= 3; i++) { let fi = f32(i); let y = q.y * 6.283 * fi * 2. + 1.7 * sin(q.x * 6.283 * fi + fi * 2.1 + .5 * sin(t * .21 + fi)) + .6 * sin(q.x * 6.283 * 3. * fi + t * .13); f += pow(sat(1. - abs(sin(y)) * 3.5), 3.) * (.5 + .5 * sin(q.x * 6.283 * (fi + 1.) + fi)) / fi; }
 diff --git a/source/src/sh_fx.js b/source/src/sh_fx.js
-index 4c87570..420826b 100644
+index 4c87570..977e23d 100644
 --- a/source/src/sh_fx.js
 +++ b/source/src/sh_fx.js
+@@ -109,7 +109,7 @@ const W_FX2 = /*wgsl*/`
+     let a = textureSampleGrad(tWater, sRep, q / 11.3, dx / 11.3, dy / 11.3).rg;
+     let b = r1 * textureSampleGrad(tWater, sRep, (q * r1) / 5.9 + .31, (dx * r1) / 5.9, (dy * r1) / 5.9).rg;
+     let c = r2 * textureSampleGrad(tWater, sRep, (q * r2) / 3.1 + .7, (dx * r2) / 3.1, (dy * r2) / 3.1).rg;
+-    sl = (a * .5 + b * .34 + c * .2) * k * (.6 + .9 * n2);
++    sl = (a * .38 + b * .34 + c * .29) * k * (.6 + .9 * n2);
+     // Natural wave layers only; no propagating artificial pulse.
+     rough2 = .0004 + (.006 * sat(fw / .9) + .004 * sat(fw / 2.5)) * k * k;
+   }
 @@ -131,7 +131,7 @@ const W_FX2 = /*wgsl*/`
    var under = textureSampleLevel(tScene, sLin, uv2, 0.).rgb; var sig: vec3f; var scat: vec3f; var sA = .2;
    let amb = skyLut(vec3f(0., 1., 0.)) * 1.6 + view.sunc.rgb * .12;
    let shw = shadow(p, vec3f(0., 1., 0.));
 -  if (kind == 0u) { sig = vec3f(.32, .05, .1); scat = vec3f(.0, .042, .028) * amb; sA = .05; }
-+  if (kind == 0u) { sig = vec3f(.205, .065, .088); scat = vec3f(.003, .031, .025) * amb; sA = .05; }
++  if (kind == 0u) { sig = vec3f(.165, .081, .091); scat = vec3f(.003, .031, .025) * amb; sA = .05; }
    else if (kind == 1u) { sig = vec3f(.55, .1, .2); scat = vec3f(.0, .055, .035) * amb; sA = .12; }
    else { sig = vec3f(.42, .12, .17); scat = vec3f(.006, .032, .022) * amb * (1. + 1.4 * sat(p.y * 2. + .15)); sA = .14; } // crests let more light through
    under = under * exp(-sig * (path + depth * .6)) + scat * (1. - exp(-sA * path));
+@@ -149,7 +149,7 @@ const W_FX2 = /*wgsl*/`
+     if (LV < 2 && view.misc.y < .5 && fw < 1.5) { let h = ssr(p, Rs, nz); refl = mix(refl, h.rgb, h.a * (1. - ss(.7, 1.5, fw))); }
+   }
+   
+-  var col = mix(under, refl, sat(F * view.look3.z));
++  var col = mix(under, refl, sat(F * view.look3.z * select(1.,1.18,kind==0u)));
+   // dark line where water meets stone
+   if (kind < 2u) { col *= mix(.5, 1., ss(0., .35, thick0)); }
+   // sun glitter
+diff --git a/source/src/sh_light.js b/source/src/sh_light.js
+index fe16c72..0c37293 100644
+--- a/source/src/sh_light.js
++++ b/source/src/sh_light.js
+@@ -78,7 +78,7 @@ fn leafy(px: vec2i) -> bool { return textureLoad(tG2, px, 0).b > .35; }
+ const BAYER = array<u32, 16>(0u, 8u, 2u, 10u, 12u, 4u, 14u, 6u, 3u, 11u, 1u, 9u, 15u, 7u, 13u, 5u);
+ @fragment fn fs(@builtin(position) fc: vec4f) -> @location(0) vec4f {
+   let px = vec2i(fc.xy) * 2; let P = vpos(px);
+-  if (P.z > 2500. || leafy(px)) { return vec4f(1., P.z, 0., 1.); }
++  if (P.z > 2500. || leafy(px)) { return vec4f(1., min(P.z, 32000.), 0., 1.); }
+   let nw = textureLoad(tG1, px, 0).xyz; let n = normalize(vec3f(dot(nw, view.right.xyz), dot(nw, view.up.xyz), dot(nw, view.fwd.xyz)));
+   let V = normalize(-P); let R = clamp(P.z * .07, 1.1, 5.);
+   let rpx = clamp(R * view.res.y * .5 / (view.up.w * P.z), 5., 150.);
+@@ -130,7 +130,7 @@ const W_VOL = W_COMMON + W_FS + /*wgsl*/`
+     else { let s2 = view.sm[2] * vec4f(p, 1.); if (max(abs(s2.x), abs(s2.y)) < .985) { lit = textureSampleCompareLevel(tSh2, sCmp, vec2f(s2.x * .5 + .5, .5 - s2.y * .5), s2.z); } }
+     acc += lit * exp(-max(p.y, 0.) / 650.);
+   }
+-  return vec4f(acc / N * far / 800., z, 0., 1.);
++  return vec4f(acc / N * far / 800., min(z, 32000.), 0., 1.);
+ }
+ `;
+ 
+@@ -165,7 +165,7 @@ fn ssao(fc: vec2f, z: f32) -> f32 {
+     let w = 1. / (.02 + abs(r.g - z) / z);
+     acc += r.r * w; ws += w;
+   } }
+-  return acc / ws;
++  return sat(acc / max(ws,1e-8));
+ }
+ // sky seen past roofs and crowns, from the top-down height map: darker ambient in streets and under trees
+ fn skyVis(p: vec3f, n: vec3f) -> f32 {
+@@ -257,7 +257,8 @@ fn cryptLight(wp:vec3f,N:vec3f,alb:vec3f,metal:f32,V:vec3f,dist:f32,flame:f32)->
+     let q0 = wp.xz + L.xz * dep * 1.1; let wv = textureSampleLevel(tNoiseA, sRep, q0 / 83., 0.).rg - .5; let q = q0 + wv * 7.;
+     let cl = max(log2(max(dist * view.up.w * view.res.w * 150., 1.)) - ${Math.log2(512 / WAVEPX)}., 0.); // minus a smaller wave tile's missing levels
+     let c1 = textureSampleLevel(tWater, sRep, q / 9.7, cl).b; let c2 = textureSampleLevel(tWater, sRep, vec2f(q.x * .6 + q.y * .8, q.y * .6 - q.x * .8) / 5.3 + .37, cl + .9).b;
+-    cz = (c1 * .6 + c2 * .5) * (.8 + .9 * wv.x);
++    cz = (c1 * .56 + c2 * .46) * (.8 + .9 * wv.x);
++    cz += .8 * ss(.55,1.3,cz) * ss(0.,2.,dep);
+     if(view.look5.w>view.cam.y&&view.look5.x<1.5){cz*=.2;}
+     // refracted sun is steeper than the maps know: ease shadows
+     if (dep > 0.) { sun = view.sunc.rgb * mix(sh, 1., .7) * (.3 + 1.5 * cz) * exp(-dep * vec3f(.14, .035, .03)); }
+@@ -268,7 +269,7 @@ fn cryptLight(wp:vec3f,N:vec3f,alb:vec3f,metal:f32,V:vec3f,dist:f32,flame:f32)->
+   // light bounced off the water onto the quay walls
+   if (dep <= 0. && dep > -2.6 && cz > 0.) {
+     let q = vec2f(wp.x + wp.z, wp.y * 1.6 + view.cam.w * .1); let cw = textureSampleLevel(tWater, sRep, q / 6., 0.).b;
+-    col += dc * view.sunc.rgb * (.03 + .1 * cw * (.5 + cz)) * ss(-2.6, -.1, dep) * (1. - abs(N.y)) * (.35 + .65 * sh) * vec3f(.75, 1., .95);
++    col += dc * view.sunc.rgb * (.02 + .21 * cw * (.5 + cz)) * ss(-2.6, -.1, dep) * (1. - abs(N.y)) * (.35 + .65 * sh) * vec3f(.75, 1., .95);
+   }
+   // leaves: transmitted light, kept below the reflected level (deep yellow-green, not chalk)
+   if (trans > 0.) {
+@@ -375,7 +376,7 @@ fn agx(c: vec3f) -> vec3f {
+   let k = 1. / (1. + lum(c)); let kn = 1. / (1. + lum(nb));
+   c = max(c + (c * k - nb * kn) * view.look4.y / k, vec3f(0.));
+   let bl = textureSampleLevel(tB, sLin, uv, 0.).rgb;
+-  c = mix(c, bl, view.look4.z);
++  c = mix(c, bl, view.look4.z * .52);
+   if(view.look5.w>view.cam.y){
+     let ndc=uv*vec2f(2.,-2.)+vec2f(-1.,1.)-view.jit.xy;
+     let ray=view.fwd.xyz+view.right.xyz*ndc.x*view.right.w+view.up.xyz*ndc.y*view.up.w;
 diff --git a/source/src/sh_scene.js b/source/src/sh_scene.js
-index d33a6e4..1cf381d 100644
+index d33a6e4..f8ff425 100644
 --- a/source/src/sh_scene.js
 +++ b/source/src/sh_scene.js
-@@ -402,13 +402,18 @@ const FLOWERS = array<vec3f, 8>(vec3f(.52, .08, .24), vec3f(.8, .36, .5), vec3f(
+@@ -87,6 +87,13 @@ fn transform(v: VI) -> VO {
+   let s = vec3f(it.p.w, it.p.w * it.sy, it.p.w);
+   var lp = v.pos * s;
+   var q = it.q; var org = it.p.xyz;
++  if(mat==31u && v.ext.y>9.5/255.){
++    // Use the plant's root, common to every triangle, to keep petals joined.
++    let phase=dot(org.xz,vec2f(.54,.77))+view.cam.w*1.55;
++    let reed=v.ext.y<10.5/255. || abs(v.ext.y-15./255.)<.001;
++    lp.x+=select(.007,.026,reed)*sin(phase)*max(0.,lp.y)*max(0.,lp.y)*view.misc.w;
++    if(v.ext.y>10.5/255. && v.ext.y<14.5/255.){lp.y+=.007*sin(phase)*view.misc.w;}
++  }
+   if(mat==29u){org.y+=view.look7.y*3.4;}
+   if(mat==30u){let a=-.95*view.look7.z;lp.y-=2.1;q=qmul(q,vec4f(0.,0.,sin(a*.5),cos(a*.5)));org+=qrot(it.q,vec3f(0.,2.1,0.));}
+   if(mat==25u){
+@@ -371,7 +378,28 @@ const FLOWERS = array<vec3f, 8>(vec3f(.52, .08, .24), vec3f(.8, .36, .5), vec3f(
+     o.alb=mix(vec3f(.09,.38,.28),vec3f(.84,.65,.25),motif)*(.72+.28*grout);o.rough=.55;
+   }else if(mat==31u){
+     let kind=u32(i.uv.x*255.+.5);let A=tri(tNoiseA,p,dx,dy,w,1.2);
+-    if(kind==1u){let along=select(p.x,p.z,abs(N.x)>.5);let seam=1.-ss(.015,.045,min(fract(along/.6),1.-fract(along/.6))*.6);o.alb=vec3f(.19,.105,.045)*(.8+.4*A.g)*(1.-.45*seam);o.rough=.83;}
++    if(kind>=10u){
++      let palette=array<vec3f,10>(
++        vec3f(.09,.24,.026),vec3f(.17,.24,1.),vec3f(.94,.89,.76),vec3f(1.,.51,.018),
++        vec3f(.13,.29,.034),vec3f(.29,.38,.045),vec3f(.047,.154,.023),
++        vec3f(.69,.012,.23),vec3f(.49,.008,.28),vec3f(.12,.054,.021));
++      let t=i.uv.y;
++      let vein=1.-ss(.01,.08+fw,abs(i.uv.z-.5));
++      o.alb=palette[min(kind-10u,9u)]*(.61+.56*t+.09*vein+.21*A.r);
++      if(kind==11u){o.alb=mix(vec3f(.87,.86,.99),o.alb,ss(.1,.85,t));}
++      if(kind==14u){
++        let angle=atan2(i.lp.z,i.lp.x+.00001);
++        let radial=length(i.lp.xz);
++        let rib=angle*11.+sin(radial*19.+angle*3.)*.28;
++        let veins=pow(abs(cos(rib)),18.)+.33*pow(abs(cos(radial*93.+sin(rib)*2.)),9.);
++        o.alb*=.87+.34*veins*(1.-ss(.008,.04,fw))+.26*A.r;
++        o.alb+=vec3f(.053,.039,.005)*ss(.29,.36,radial);
++        o.nb+=vec3f(i.lp.x,0.,i.lp.z)*.32;
++      }
++      o.rough=select(.68,.32,kind==14u);o.trans=.36;
++    }
++    else if(kind==1u){
++let along=select(p.x,p.z,abs(N.x)>.5);let seam=1.-ss(.015,.045,min(fract(along/.6),1.-fract(along/.6))*.6);o.alb=vec3f(.19,.105,.045)*(.8+.4*A.g)*(1.-.45*seam);o.rough=.83;}
+     else if(kind==2u){let q=fract(i.lp.xy*3.)-.5;let edge=max(abs(q.x),abs(q.y));let diamond=1.-ss(.27,.31,abs(q.x)+abs(q.y));o.alb=mix(vec3f(.045,.25,.18),vec3f(.58,.72,.57),diamond);o.alb*=.65+.35*(1.-ss(.44,.49,edge));o.rough=.28;o.metal=.12;}
+     else{o.alb=mix(vec3f(.4,.22,.09),vec3f(.06,.24,.17),ss(.35,.7,A.g));o.metal=.7;o.rough=.6;}
+   }else if(mat==29u){o.alb=vec3f(.64,.47,.28)*(.92+.08*sin(p.y*8.));o.rough=.8;}
+@@ -402,13 +430,32 @@ const FLOWERS = array<vec3f, 8>(vec3f(.52, .08, .24), vec3f(.8, .36, .5), vec3f(
      if (mat != 9u) {
        let wall = 1. - abs(N.y); let cy = p.y / .62; let j = line(min(fract(cy), 1. - fract(cy)) * .62, .004, fw) * wall;
        let ax = select(p.x, p.z, w.x > w.z) / 1.3 + h11(floor(cy)) * 7.; let vj = line(min(fract(ax), 1. - fract(ax)) * 1.3, .004, fw) * wall * ss(.6, .9, max(w.x, w.z));
@@ -55,12 +514,27 @@ index d33a6e4..1cf381d 100644
 +      o.alb *= (1. - select(.32,.54,mat==4u) * max(j, vj)) * (.975 + .05 * h21(vec2f(floor(cy), floor(ax))));
      }
      if (mat == 4u) {
-       o.alb *= vec3f(.97, .86, .68);
+-      o.alb *= vec3f(.97, .86, .68);
++      o.alb *= vec3f(.97, .89, .74);
        let d = p.y - select(${WATER}, 0., i.uv.x > .5); let B = tri(tNoiseA, p, dx, dy, w, .8);
 -      let wet = 1. - ss(.02, .3 + .25 * B.r, d);
 -      let moss = ss(.5, .0, d - B.r * .5) * ss(.35, .6, B.r * .7 + B.a * .4 + .12 * ss(.3, -.3, d));
++      // Sloped joint edges fade with the screen footprint of the stone.
++      let row = p.y/.62;
++      let across = select(p.x,p.z,w.x>w.z)/1.3+h11(floor(row))*7.;
++      let rel = fract(vec2f(across,row))-.5;
++      let edge = (.5-abs(rel))*vec2f(1.3,.62);
++      let bevel = sign(rel)*(1.-smoothstep(vec2f(.002),vec2f(.032+fw*.3),edge));
++      let wallAxis = select(vec3f(1.,0.,0.),vec3f(0.,0.,1.),w.x>w.z);
++      let close = (1.-ss(.042,.23,fw))*(1.-abs(N.y));
++      let sediment=tri(tNoiseA,p,dx,dy,w,1.9);
++      let pores=ss(.61,.79,sediment.a);
++      o.alb*=1.+close*((sediment.g-.5)*.24-pores*.27);
++      o.rough+=close*(sediment.r-.5)*.22;
++      o.nb -= (wallAxis*bevel.x+vec3f(0.,bevel.y,0.))*.39*close;
++      o.alb *= 1.-.24*close*max(abs(bevel.x),abs(bevel.y));
 +      // Mineral variation, interrupted moisture front and warm joint shoulders.
-+      let quayCell = floor(vec2f(select(p.x,p.z,w.x>w.z)/1.3+h11(floor(p.y/.62))*7.,p.y/.62));
++      let quayCell = floor(vec2f(across,row));
 +      let mineral = h21(quayCell)-.5;
 +      o.alb *= vec3f(1.,.97,.91) * (1. + mineral*.19 + (B.a-.5)*.12);
 +      let tide = .14*sin(p.x*1.57+p.z*.96)+.08*sin(p.x*.72-p.z*2.7);
@@ -69,3 +543,98 @@ index d33a6e4..1cf381d 100644
        o.alb = mix(o.alb, o.alb * vec3f(.5, .56, .5), wet); o.rough = mix(o.rough, .2, wet);
        o.alb = mix(o.alb, vec3f(.07, .1, .03) * (.6 + .8 * B.a), moss * .85); o.rough = mix(o.rough, .7, moss);
        o.alb = mix(o.alb, vec3f(.2, .25, .19), ss(-.2, -2.5, d) * .6);
+diff --git a/source/template.html b/source/template.html
+index 1efda21..5474c54 100644
+--- a/source/template.html
++++ b/source/template.html
+@@ -1,5 +1,5 @@
+ <!doctype html>
+-<html lang=fr><head><meta charset=utf-8><title>Hapikara — Cité égyptienne</title><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name=theme-color content=#092d36><meta name=apple-mobile-web-app-capable content=yes><meta name=mobile-web-app-capable content=yes><meta name=apple-mobile-web-app-title content=Hapikara><meta name=apple-mobile-web-app-status-bar-style content=black-translucent><link rel=apple-touch-icon sizes=180x180 href=apple-touch-icon.png><link rel=icon href="/*ICON*/">
++<html lang=fr><head><meta charset=utf-8><title>Hapikara — Les jardins du canal</title><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name=theme-color content=#092d36><meta name=apple-mobile-web-app-capable content=yes><meta name=mobile-web-app-capable content=yes><meta name=apple-mobile-web-app-title content=Hapikara><meta name=apple-mobile-web-app-status-bar-style content=black-translucent><link rel=apple-touch-icon sizes=180x180 href=apple-touch-icon.png><link rel=icon href="/*ICON*/">
+ <style>
+ :root{color-scheme:dark;--ink:#092d36;--gold:#efd28e;--paper:#fff3d4;--jade:#41ccb0}*{box-sizing:border-box}[hidden]{display:none!important}
+ html{background:var(--ink)}body{position:fixed;inset:0;margin:0;overflow:hidden;background:var(--ink);color:var(--paper);font:15px/1.5 system-ui,sans-serif}
+@@ -28,11 +28,28 @@ html[data-look=open] #m{display:none}html[data-look=open] #c{filter:none}html[da
+ @media(max-width:650px){#action{min-height:62px;min-width:220px;padding:10px 22px;font-size:23px;gap:13px}#action svg{width:32px;height:32px}}
+ @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+ @media(pointer:coarse){#m{padding-left:max(25px,env(safe-area-inset-left));padding-right:max(25px,env(safe-area-inset-right));padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(25px,env(safe-area-inset-bottom))}#o{right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom))}}
++#river{display:flex;flex-wrap:wrap;gap:4px}#river button{font-size:13px;padding:8px 11px;background:#082f3ecc}#river button:hover,#crossing:hover{background:#236e66}
++@media(max-height:550px){
++ #m{align-items:safe center}
++ #g{gap:9px}
++ #welcome{width:min(510px,100%);padding:0}
++ h1{font-size:35px}
++ #d,#crossing{font-size:14px;padding:8px 12px}
++ #k,#h{margin-top:8px;max-width:none}
++ #p{margin:8px 0}
++ .subtitle{margin:2px 0 7px;font-size:19px}
++}
++@media(max-height:550px) and (min-width:620px){
++ #g{grid-template-columns:max-content auto;align-items:center}
++ #river,#q{grid-column:1/-1}
++}
+ </style></head>
+ <body class=l><canvas id=c tabindex=-1 aria-label="La cité de Hapikara en trois dimensions"></canvas>
+-<main id=m><section id=welcome><h1>Hapikara</h1><p class=subtitle>Cité égyptienne</p><div id=p><i id=b></i></div><p id=s>La cité prend forme…</p>
+-<p id=pad-help hidden></p><div id=g><button id=d>Explorer la cité</button><div id=q><span>Qualité</span><button>Légère</button><button>Équilibrée</button><button>Détaillée</button></div></div>
+-<p id=k>Flèches ou W A S D · Q / E descendre et monter<br>Maj accélérer · Échap accueil</p><p id=h>Un doigt pour avancer et regarder.<br>Deux doigts pour accélérer.</p></section></main>
++<main id=m><section id=welcome><h1>Hapikara</h1><p class=subtitle>Les jardins du canal</p><div id=p><i id=b></i></div><p id=s>La cité prend forme…</p>
++<p id=pad-help hidden></p><div id=g><button id=d>Explorer librement</button>
++<button id=crossing>Traverser le canal · 30 s</button>
++<div id=river><button data-river=0>Pont</button><button data-river=1>Lotus</button><button data-river=2>Frise</button><button data-river=3>Retour</button></div><div id=q><span>Qualité</span><button>Légère</button><button>Équilibrée</button><button>Détaillée</button></div></div>
++<p id=k>Flèches ou W A S D · Q / E descendre et monter<br>3 pont · 7 lotus · 8 frise · 9 retour<br>Maj accélérer · Échap accueil</p><p id=h>Un doigt pour avancer et regarder.<br>Deux doigts pour accélérer.</p></section></main>
+ <span id=version>v/*VERSION*/</span>
+ <button id=fullscreen hidden type=button aria-label="Passer en plein écran" title="Passer en plein écran" aria-pressed=false><svg viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.5 stroke-linecap=square aria-hidden=true><path class=screen-enter d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/><path class=screen-exit d="M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5"/></svg></button><p id=screen-note role=status></p>
+ <button id=action hidden><svg viewBox="-22 -22 44 44" fill=none stroke=currentColor stroke-width=1.4 aria-hidden=true><circle r="20" opacity=".6"/><path d="M-5-9l-8-4-3-3M-7-2l-8-3-3-4M-6 6l-8 4-3 5M5-9l8-4 3-3M7-2l8-3 3-4M6 6l8 4 3 5"/><ellipse rx=7 ry=12 fill="#41ccb033"/><path d="M0-12v24M-4-12q4-5 8 0"/></svg><span id=action-label>Actionner</span></button>
+diff --git a/source/tools/check-gamepad.mjs b/source/tools/check-gamepad.mjs
+index b01baa2..90579e2 100644
+--- a/source/tools/check-gamepad.mjs
++++ b/source/tools/check-gamepad.mjs
+@@ -42,7 +42,7 @@ const CX=0,CY=1,CZ=2,YAW=3,PIT=4,VX=5,VY=6,VZ=7,LAST=8,TIME=9,DT=10,HUDT=11;
+ const F=new Float64Array(16),document={hidden:false,hasFocus:()=>true,documentElement:{dataset:{}},activeElement:{blur(){}}};
+ const p={mapping:'standard',connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({value:0}))};
+ const navigator={getGamepads:()=>[p]},requestAnimationFrame=()=>{},render=()=>{},render0=()=>{},release=()=>{},ui=m=>{menu=m;},activateMechanism=()=>false;
+-let dead=false,lookBaking=false,menu=false,mechanismPhase=0,mdx=0,mdy=0,lkx=0,lky=0,l2x=0,l2y=0,kf=0,kb=0,kl=0,kr=0,ku=0,kd=0,ks=0,tId=-1,tN=0,spd=1,solid=true,hud=false,collisions=0;
++let glideTime=-1,dead=false,lookBaking=false,menu=false,mechanismPhase=0,mdx=0,mdy=0,lkx=0,lky=0,l2x=0,l2y=0,kf=0,kb=0,kl=0,kr=0,ku=0,kd=0,ks=0,tId=-1,tN=0,spd=1,solid=true,hud=false,collisions=0;
+ const FPS=0,DYN=false,SLOW=1,waterSurfaceAt=()=>-1e9,collide=()=>{collisions++;},updateMechanismPrompt=()=>{};
+ const step=()=>frame(F[LAST]+1000/60);step();p.axes[1]=-1;
+ for(let i=0;i<60;i++)step();assert(F[CZ]<-10&&abs(F[CX])<.001&&collisions>50,'left stick advances through real collision path');
+diff --git a/source/tools/check-plan.mjs b/source/tools/check-plan.mjs
+index 81602bc..0c480ab 100644
+--- a/source/tools/check-plan.mjs
++++ b/source/tools/check-plan.mjs
+@@ -40,6 +40,14 @@ for(const b of BLOCKS) {
+ const meshes=[mesh,meshPyramid(),meshAcropolis(),meshCascades(),meshSphinx(0),meshSphinx(1),meshPublic(0,0).mesh,meshPublic(1,0).mesh];
+ for(let v=1;v<=20;v++)meshes.push(meshVillaE(v,0).mesh);
+ for(let l=0;l<5;l++)meshes.push(meshPalm(11,l));
++for(const kind of ['reed','pad','lotus','vine'])for(const detail of [0,1]){
++ const plant=gardenMesh(kind,detail,7);
++ for(const idx of plant.ib)assert(idx<plant.nv,'invalid garden vertex');
++ meshes.push(plant);
++}
++const spanMesh=new MB();
++bridge(spanMesh,318,118.6,318,141.4,3.2,10.31,10.31,.9,1,FLOOR_Y);
++meshes.push(spanMesh.build());
+ meshes.push(meshCanalFinds());
+ meshes.push(meshCrypt(),meshFlame(),meshMosaic(),meshTreasure(0),meshTreasure(1),meshScarab(),meshGate(),meshLever(),meshSignature(),meshFaience(),meshInlay());
+ for(let lod=0;lod<2;lod++)meshes.push(meshWoodHut(lod),meshMarket(lod),meshCeremonialBoat(lod));
+@@ -131,3 +139,19 @@ for(checkLevel=0;checkLevel<3;checkLevel++){
+ }
+ console.log('Plan OK:',BLOCKS.length,'convex cells,',dry,'land and',wet,'water samples;',checked,'rendered tops,',meshes.length,'finite meshes; terrace/bief/stair/bridge collisions agree.');
+ `, {console});
++
++const main=read('main.js');
++vm.runInNewContext(source+'\n'+main.slice(main.indexOf('function aim()'),main.indexOf('const lookAt ='))+
++ main.slice(main.indexOf('const RIVER_VIEWS'),main.indexOf('function frame(now)'))+`
++const P6=new Float64Array(6), F=new Float64Array(16), CX=0,CY=1,CZ=2,YAW=3,PIT=4;
++setHard({boxes:[],bridges:[314.8,118.6,321.2,141.4,11.21,1,.9]}); landY=terrainH;
++glideTime=0;
++for(let i=0;i<1800;i++){
++ glide(1/60);
++ const x=F[CX],y=F[CY],z=F[CZ];
++ surfaceAtPoint(x,z,y);
++ if(!canalAt(x,z)||y<COL[0]||y>COL[1]||y<WATER+.55||!F.every(Number.isFinite))throw Error('camera clearance '+i);
++}
++if(abs(F[CX]-296)>.01)throw Error('incomplete crossing');
++console.log('P3 crossing OK, 1800 positions');
++`,{console});
