@@ -4,11 +4,11 @@ Ouvrir [la visite WebGPU](https://daamhaam.github.io/hapikara/jardins/Jardins.ht
 
 ## Visite
 
-« Traverser le canal » suit une courbe de 49 mètres pendant 30 secondes. Une commande de déplacement ou de regard rend la main. Les touches 3, 7, 8 et 9 rappellent respectivement le pont, les lotus, la frise et la vue en sens inverse. Les mêmes choix sont dans le menu. Le paramètre rive de l’URL accepte 0 à 3 dans cet ordre. Les réglages lv=0, lv=1 et lv=2 sélectionnent la qualité détaillée, équilibrée et légère.
+« Traverser le canal » suit une courbe de 49 mètres pendant 30 secondes. Une commande de déplacement ou de regard rend la main. Les touches 3, 7, 8 et 9 rappellent respectivement le pont, les lotus, la frise et la vue en sens inverse. Les mêmes choix sont dans le menu. Le paramètre rive de l’URL accepte 0 à 3 dans cet ordre, puis 4 pour Ouest, 5 pour Félouque et 6 pour Est. Les réglages lv=0, lv=1 et lv=2 sélectionnent la qualité détaillée, équilibrée et légère.
 
 ## Périmètre
 
-Le pont situé à x = 318 sur le canal à z = 130 suit la courbe du tablier. Les frises et les massifs de fleurs sont concentrés sur cette portion de canal. Les palmes, le ciel, les matériaux des quais et les réglages de l’eau sont communs au reste de la visite expérimentale. Le générateur utilise des maillages partagés, avec une version simplifiée et moins de plantes sur mobile. Les images de la galerie servent de références visuelles. La visite reste autonome.
+Les frises suivent les quais des canaux et de l’anneau extérieur. Les massifs suivent la normale des berges et la pente des rampes. Les abords des escaliers, des ponts et de la porte immergée sont réservés au passage. Les ponts intérieurs utilisent des voussoirs qui épousent leur tablier. Les villas et les bassins reçoivent aussi des fleurs en volume. Le canal du premier pont garde sa composition manuelle. Les palmes, le ciel, les matériaux des quais et les réglages de l’eau sont communs au reste de la visite expérimentale. Le générateur utilise des maillages partagés, avec une version simplifiée et moins de plantes sur mobile. Les images de la galerie servent de références visuelles. La visite reste autonome.
 
 ## Reconstruction
 

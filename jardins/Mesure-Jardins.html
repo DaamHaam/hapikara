@@ -48,7 +48,7 @@ html[data-look=open] #m{display:none}html[data-look=open] #c{filter:none}html[da
 <main id=m><section id=welcome><h1>Hapikara</h1><p class=subtitle>Les jardins du canal</p><div id=p><i id=b></i></div><p id=s>La cité prend forme…</p>
 <p id=pad-help hidden></p><div id=g><button id=d>Explorer librement</button>
 <button id=crossing>Traverser le canal · 30 s</button>
-<div id=river><button data-river=0>Pont</button><button data-river=1>Lotus</button><button data-river=2>Frise</button><button data-river=3>Retour</button></div><div id=q><span>Qualité</span><button>Légère</button><button>Équilibrée</button><button>Détaillée</button></div></div>
+<div id=river><button data-river=0>Pont</button><button data-river=1>Lotus</button><button data-river=2>Frise</button><button data-river=3>Retour</button><button data-river=4>Ouest</button><button data-river=5>Félouque</button><button data-river=6>Est</button></div><div id=q><span>Qualité</span><button>Légère</button><button>Équilibrée</button><button>Détaillée</button></div></div>
 <p id=k>Flèches ou W A S D · Q / E descendre et monter<br>3 pont · 7 lotus · 8 frise · 9 retour<br>Maj accélérer · Échap accueil</p><p id=h>Un doigt pour avancer et regarder.<br>Deux doigts pour accélérer.</p></section></main>
 <span id=version>v0.10.0</span>
 <button id=fullscreen hidden type=button aria-label="Passer en plein écran" title="Passer en plein écran" aria-pressed=false><svg viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.5 stroke-linecap=square aria-hidden=true><path class=screen-enter d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/><path class=screen-exit d="M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5"/></svg></button><p id=screen-note role=status></p>
@@ -1751,7 +1751,9 @@ let along=select(p.x,p.z,abs(N.x)>.5);let seam=1.-ss(.015,.045,min(fract(along/.
     let vein=1.-ss(.03,.03+fwv,abs(fract(v)-.5));
     let ridge=1.-ss(.015,.05+abs(uvx.x)+abs(uvy.x),abs(q.x-.5));
     o.alb=i.tint.rgb*i.tint.rgb*(.68+.3*q.y+.08*i.uv.z)*mix(vec3f(.9,1.,.72),vec3f(1.05,1.,.8),q.y)*(1.-.12*vein+.09*ridge);
-    o.rough=.82;o.trans=.25;
+    let mature=ss(.62,.95,i.uv.z);
+    o.alb*=mix(vec3f(.79,.94,.87),vec3f(1.37,1.05,.68),mature);
+    o.rough=.67;o.trans=.31;
   } else if(mat==23u){
     let A=tri(tNoiseA,p,dx,dy,w,2.);let marker=i.uv.x>.002;
     o.alb=select(vec3f(.29,.32,.19),vec3f(.08,.28,.17),marker)*(.75+.45*A.r);o.rough=.88;
@@ -1766,9 +1768,7 @@ let along=select(p.x,p.z,abs(N.x)>.5);let seam=1.-ss(.015,.045,min(fract(along/.
       let ax = select(p.x, p.z, w.x > w.z) / 1.3 + h11(floor(cy)) * 7.; let vj = line(min(fract(ax), 1. - fract(ax)) * 1.3, .004, fw) * wall * ss(.6, .9, max(w.x, w.z));
       o.alb *= (1. - select(.32,.54,mat==4u) * max(j, vj)) * (.975 + .05 * h21(vec2f(floor(cy), floor(ax))));
     }
-    if (mat == 4u) {
-      o.alb *= vec3f(.97, .89, .74);
-      let d = p.y - select(${WATER}, 0., i.uv.x > .5); let B = tri(tNoiseA, p, dx, dy, w, .8);
+    if (mat != 9u) {
       // Sloped joint edges fade with the screen footprint of the stone.
       let row = p.y/.62;
       let across = select(p.x,p.z,w.x>w.z)/1.3+h11(floor(row))*7.;
@@ -1786,7 +1786,11 @@ let along=select(p.x,p.z,abs(N.x)>.5);let seam=1.-ss(.015,.045,min(fract(along/.
       // Mineral variation, interrupted moisture front and warm joint shoulders.
       let quayCell = floor(vec2f(across,row));
       let mineral = h21(quayCell)-.5;
-      o.alb *= vec3f(1.,.97,.91) * (1. + mineral*.19 + (B.a-.5)*.12);
+      o.alb *= vec3f(1.,.97,.91) * (1. + mineral*.19 + (sediment.a-.5)*.12);
+    }
+    if (mat == 4u) {
+      o.alb *= vec3f(.97, .89, .74);
+      let d = p.y - select(${WATER}, 0., i.uv.x > .5); let B = tri(tNoiseA, p, dx, dy, w, .8);
       let tide = .14*sin(p.x*1.57+p.z*.96)+.08*sin(p.x*.72-p.z*2.7);
       let wet = 1. - ss(.02, .38 + .29 * B.r, d-tide);
       let moss = ss(.5, .0, d - B.r * .39 - tide) * ss(.35, .6, B.r * .7 + B.a * .4 + .12 * ss(.3, -.3, d));
@@ -1807,6 +1811,12 @@ let along=select(p.x,p.z,abs(N.x)>.5);let seam=1.-ss(.015,.045,min(fract(along/.
   else if (mat == 2u) {
     let A = tri(tNoiseA, p, dx, dy, w, .33); let B = tri(tNoiseA, p, dx, dy, w, 3.1);
     o.alb = mix(vec3f(.79, .76, .7), i.tint.rgb, .85) * (1. - .08 * (A.r - .5) - .05 * (B.a - .5)); o.rough = .78; o.nb = triN(p, dx, dy, w, 3.3, false) * .2;
+    // A damper plinth, irregular limewash and trowel marks on villa walls.
+    let skirt=1.-ss(.18,1.36,i.lp.y+.48*(A.r-.5));
+    let uneven=tri(tNoiseA,p,dx,dy,w,1.65);
+    o.alb*=mix(vec3f(1.),vec3f(.83,.74,.62),skirt)*(.78+.31*A.g+.13*uneven.a);
+    o.nb+=triN(p,dx,dy,w,1.65,true)*.21*(1.-ss(.08,.38,fw));
+    o.rough=clamp(.69+.19*B.g-.1*skirt,.45,.94);
   } else if (mat == 3u) { o.alb = vec3f(.86, .6, .22); o.metal = 1.; o.rough = .33; o.inlay = .14; } // gold answers the pulse a little
   else if (mat == 5u) {
     let g = p.xz / 1.5; let f = min(fract(g), 1. - fract(g)) * 1.5; let A = tri(tNoiseA, p, dx, dy, w, .31); let B = tri(tNoiseA, p, dx, dy, w, 1.7);
@@ -1847,6 +1857,14 @@ let along=select(p.x,p.z,abs(N.x)>.5);let seam=1.-ss(.015,.045,min(fract(along/.
   } else if (mat == 7u || mat == 22u) {
     let s = vec3f(1., .22, 1.); let A = tri(tNoiseA, i.lp * s, dx * s, dy * s, w, 1.3); let B = tri(tNoiseA, p, dx, dy, w, 4.);
     o.alb = mix(vec3f(.13, .1, .075), vec3f(.3, .27, .22), A.r * A.r * 1.6) * (.6 + .7 * B.a) * (.5 + .5 * i.tint.g); o.rough = .9; o.nb = triN(i.lp * s, dx * s, dy * s, w, 2.2, true) * 1.4;
+    if(mat==22u){
+      // Scars of old leaf bases spiral around the trunk in irregular rows.
+      let height=i.lp.y*5.7+A.g*.47+B.r*.09;
+      let notch=fract(height)-.5;
+      let mask=1.-ss(.018,.113,fw);
+      o.alb*=1.+mask*(.34*notch-.42*ss(.33,.49,abs(notch)));
+      o.nb.y+=mask*.45*notch;
+    }
   } else if (mat == 8u) { o.alb = vec3f(.84, .86, .88); o.metal = 1.; o.rough = .2; }
   else if (mat == 11u) { o.alb = i.tint.rgb * i.tint.rgb * .22; o.rough = .9; o.trans = .2; } // cypress core, planter soil
   else if (mat == 12u) {
@@ -1868,6 +1886,20 @@ let along=select(p.x,p.z,abs(N.x)>.5);let seam=1.-ss(.015,.045,min(fract(along/.
       var d = glyphD(q, k);
       d = min(d, abs(u - .02) * 1.2 - .006);
       gm = (1. - ss(-aa, aa, d)) * ss(.1, .16, v) * ss(.9, .84, v) * sat(1.5 - fw / .06);
+    } else if(fl>.86){
+      // Gold lotus fans. Coordinates are tangent to the quay, anchored in the city.
+      let along=select(p.z,p.x,abs(N.z)>abs(N.x));
+      let q=vec2f((fract(along/1.04)-.5)*1.04,(i.uv.z-.12)*.37);
+      let angle=atan2(q.x,q.y+.00001);
+      let leaf=clamp(round(angle/.52),-2.,2.);
+      let axis=vec2f(sin(.52*leaf),cos(.52*leaf));
+      let h=dot(q,axis)/(.29-.023*abs(leaf));
+      let width=.051*max(0.,sin(PI*sat(h)));
+      let dist=abs(dot(q,vec2f(axis.y,-axis.x)))-width;
+      let aa=max(.002,fw*.36);
+      gm=(1.-ss(-aa,aa,dist))*ss(-.02,.08,h)*(1.-ss(.9,1.04,h))*(1.-ss(.055,.18,fw));
+      o.alb*=1.-.4*(1.-ss(.0,.018+aa,abs(dist)))*ss(0.,.15,h)*(1.-ss(.8,1.,h));
+      o.nb.y+=.14*gm*(h-.55);
     } else if (fl > .7) { gm = ss(.4, .6, abs(fract(p.y * 2.2) - .5) * 2.) * sat(1. - fw / .15); }
     else if (fl > .4) {
       let g = p.xz / .9; let q = fract(g) - .5; let r = length(q); let st = r - .1 * (.55 + .45 * cos(5. * atan2(q.y, q.x) + h21(floor(g)) * 6.));
@@ -1882,10 +1914,10 @@ let along=select(p.x,p.z,abs(N.x)>.5);let seam=1.-ss(.015,.045,min(fract(along/.
     o.rough = .74; o.nb = triN(p, dx, dy, w, 2.6, true) * .18;
     let wall = 1. - abs(N.y); let cy = p.y / .9; let jy = line(min(fract(cy), 1. - fract(cy)) * .9, .006, fw) * wall;
     let ax = select(p.x, p.z, w.x > w.z) / 1.6 + h11(floor(cy)) * 7.; let jx = line(min(fract(ax), 1. - fract(ax)) * 1.6, .006, fw) * wall * ss(.6, .9, max(w.x, w.z));
-    o.alb *= 1. - .3 * max(jy, jx);
+    o.alb *= 1. - .47 * max(jy, jx);
     // Slight block-to-block tone and rounded joint shoulders, using the existing course coordinates.
     let blockTone=h21(vec2f(floor(ax),floor(cy)));
-    o.alb*=1.+(blockTone-.5)*.13*(1.-ss(.25,1.,fw));
+    o.alb*=1.+(blockTone-.5)*.22*(1.-ss(.25,1.,fw));
     let vx=fract(ax);let vy=fract(cy);
     let bx=(1.-ss(.012,.08,min(vx,1.-vx)*1.6))*sign(vx-.5);
     let by=(1.-ss(.012,.08,min(vy,1.-vy)*.9))*sign(vy-.5);
@@ -2253,7 +2285,7 @@ fn cryptLight(wp:vec3f,N:vec3f,alb:vec3f,metal:f32,V:vec3f,dist:f32,flame:f32)->
     let cl = max(log2(max(dist * view.up.w * view.res.w * 150., 1.)) - ${Math.log2(512 / WAVEPX)}., 0.); // minus a smaller wave tile's missing levels
     let c1 = textureSampleLevel(tWater, sRep, q / 9.7, cl).b; let c2 = textureSampleLevel(tWater, sRep, vec2f(q.x * .6 + q.y * .8, q.y * .6 - q.x * .8) / 5.3 + .37, cl + .9).b;
     cz = (c1 * .56 + c2 * .46) * (.8 + .9 * wv.x);
-    cz += .8 * ss(.55,1.3,cz) * ss(0.,2.,dep);
+    cz += 1.65 * ss(.51,1.25,cz) * ss(0.,2.,dep);
     if(view.look5.w>view.cam.y&&view.look5.x<1.5){cz*=.2;}
     // refracted sun is steeper than the maps know: ease shadows
     if (dep > 0.) { sun = view.sunc.rgb * mix(sh, 1., .7) * (.3 + 1.5 * cz) * exp(-dep * vec3f(.14, .035, .03)); }
@@ -2525,7 +2557,7 @@ const W_FX2 = /*wgsl*/`
   var under = textureSampleLevel(tScene, sLin, uv2, 0.).rgb; var sig: vec3f; var scat: vec3f; var sA = .2;
   let amb = skyLut(vec3f(0., 1., 0.)) * 1.6 + view.sunc.rgb * .12;
   let shw = shadow(p, vec3f(0., 1., 0.));
-  if (kind == 0u) { sig = vec3f(.165, .081, .091); scat = vec3f(.003, .031, .025) * amb; sA = .05; }
+  if (kind == 0u) { sig = vec3f(.168, .072, .115); scat = vec3f(.002, .025, .017) * amb; sA = .05; }
   else if (kind == 1u) { sig = vec3f(.55, .1, .2); scat = vec3f(.0, .055, .035) * amb; sA = .12; }
   else { sig = vec3f(.42, .12, .17); scat = vec3f(.006, .032, .022) * amb * (1. + 1.4 * sat(p.y * 2. + .15)); sA = .14; } // crests let more light through
   under = under * exp(-sig * (path + depth * .6)) + scat * (1. - exp(-sA * path));
@@ -2748,7 +2780,34 @@ function coping(mb, a, b, top, topB = top) {
 }
 
 // city ground: blocks between the canals with quay walls and copings, the ring's outer wall, canal floors
-function meshCityGround() {
+// The same clipped boundary drives masonry and planting, including the ring.
+function quayFinish(mb, banks, a, b, top, end=top) {
+  coping(mb,a,b,top,end);
+  const dx=b[0]-a[0], dz=b[1]-a[1], length=hypot(dx,dz);
+  if(length<.01)return;
+  const nx=dz/length,nz=-dx/length;
+  const x=(a[0]+b[0])*.5,z=(a[1]+b[1])*.5;
+  if(!canalAt(x+nx*.22,z+nz*.22))return;
+  banks.push({a,b,top,end,nx,nz,length});
+  const colour=top>LAND+.5 ? PC.LAPIS : PC.TURQ;
+  // A glazed panel set between projecting stone and gold lips. Interpolate
+  // both end heights so the moulding follows the terraced ramps.
+  const strip=(lo,hi,d0,d1,mat,ny=0)=>{
+    mb.mat=mat;mb.ea=mat===M.PAINT?colour:0;mb.eb=mat===M.PAINT?224:0;
+    const corner=(p,y,d,v)=>{
+      mb.ec=mat===M.PAINT?v:0;
+      return mb.v(p[0]+nx*d,(p===a?top:end)+y,p[1]+nz*d,nx,ny,nz,.91);
+    };
+    mb.quad(corner(a,lo,d0,0),corner(b,lo,d0,0),corner(b,hi,d1,255),corner(a,hi,d1,255));
+  };
+  strip(-.66,-.59,0,.088,M.TRIM,-1);
+  strip(-.59,-.54,.088,.088,M.GOLD);
+  strip(-.54,-.17,.088,.088,M.PAINT);
+  strip(-.17,-.13,.088,.088,M.GOLD);
+  strip(-.13,-.04,.088,.07,M.TRIM,.4);
+  mb.ea=mb.eb=mb.ec=0;
+}
+function meshCityGround(banks=[]) {
   const mb = new MB(1 << 17), gar = ringPoly(RB.gar), out = ringPoly(RB.out);
   mb.mat = M.FLOOR; mb.poly(out.map((p) => [p[0], FLOOR_Y, p[1]]), [0, 1, 0], 0.8);
   for (const b of BLOCKS) {
@@ -2770,14 +2829,14 @@ function meshCityGround() {
         panel(lo,min(32,hi),FLOOR_Y,ya);panel(max(40,lo),hi,FLOOR_Y,ya);
         panel(max(lo,32),min(hi,40),FLOOR_Y,3.2);panel(max(lo,32),min(hi,40),6.3,ya);
       }else mb.quad(mb.v(a[0],FLOOR_Y,a[1],nx,0,nz,.55),mb.v(q[0],FLOOR_Y,q[1],nx,0,nz,.55),mb.v(q[0],yb,q[1],nx,0,nz),mb.v(a[0],ya,a[1],nx,0,nz));
-      coping(mb,a,q,ya,yb);
+      quayFinish(mb,banks,a,q,ya,yb);
     }
   }
   // the ring's outer wall faces the city
   for (let j = 0; j < out.length; j++) {
     const a = out[(j + 1) % out.length], b = out[j], dx = b[0] - a[0], dz = b[1] - a[1], l = hypot(dx, dz), nx = dz / l, nz = -dx / l;
     mb.mat = M.QUAY; mb.quad(mb.v(a[0], FLOOR_Y, a[1], nx, 0, nz, 0.62), mb.v(b[0], FLOOR_Y, b[1], nx, 0, nz, 0.62), mb.v(b[0], LAND - 0.04, b[1], nx, 0, nz), mb.v(a[0], LAND - 0.04, a[1], nx, 0, nz));
-    coping(mb, a, b, LAND);
+    quayFinish(mb,banks,a,b,LAND);
   }
   return mb.build();
 }
@@ -2988,10 +3047,10 @@ function bridge(mb, x0, z0, x1, z1, hw, ya, yb, hump, arches, floor, sea = 0) {
   const low = [[0, floor]];
   for (let k = 0; k < arches; k++) {
     const a = pier + k * (span + pier), rise = min(top(a + span / 2) - 0.75 - spring, span * 0.5), cb = min(0.5, span * 0.1);
-    if(x0===318 && abs(z0-118.6)<.01){
+    if(!sea && span>2){
       // Follow the deck camber through the soffit, with individual cut stones.
       low.push([a,floor]);
-      const blocks=27, height=u=>top(u)-.95;
+      const blocks=max(5,round(span/.78)), height=u=>top(u)-.95+.13*(sin(PI*(u-a)/span)-1);
       for(let j=0;j<=blocks;j++){
         const u=a+span*j/blocks;
         low.push([u,height(u)]);
@@ -3521,9 +3580,9 @@ function meshPalm(seed, lod) {
   const n=[9,6,4,2,1][lod],pts=[];
   for(let i=0;i<=n;i++){const t=i/n;pts.push([lx*H*t*t,-.4+(H+.4)*t,lz*H*t*t,.3*(1-.3*t)+(i===0?.1:0)]);}
   mb.mat=M.PALMBARK;mb.tube(pts,[8,6,5,4,3][lod],false);
-  const top=pts[n],nf=[20,16,12,9,7][lod],steps=[22,14,7,4,3][lod],teeth=lod<2;
+  const top=pts[n],nf=[26,19,12,9,7][lod],steps=[22,14,7,4,3][lod],teeth=lod<2;
   for(let f=0;f<nf;f++){
-    const az=f/nf*TAU*2.618+rng()*.3,el=(60-96*pow(rng(),.75))*DEG,len=4.3+rng()*1.4,phase=rng();
+    const az=f*2.39996323+rng()*.3,el=(59-94*pow((f%7+rng())/7,.83))*DEG,len=4.3+rng()*1.4,phase=rng();
     if(lod<=1) {
       // A tapered rachis and individually drooping pinnae. The close and
       // middle models share the crown seed and the centreline of each leaf.
@@ -3544,11 +3603,12 @@ function meshPalm(seed, lod) {
           const v=.5+.5*sin(j*91.7+k*32+phase*40);
           const w=pow(sin(t*PI),.68)*(.59+.26*v)*(1.12-.25*t), drop=w*(.32+.54*v);
           const shift=.15+.46*t+.09*v;
+          const curl=.08*sin(j*73.2+phase*29+k*5);
           const root=V(t,0,0,0,0,.74), end=V(u,0,0,0,0,.78);
-          const a=V(t,k,w*.6,drop*.35,shift*.5,.92);
-          const b=V(u,k,w*.6,drop*.35,shift*.5-.018,.96);
+          const a=V(t,k,w*.42,drop*.24,shift*.5,.92);
+          const b=V(u,k,w*.42,drop*.24,shift*.5-.018,.96);
           mb.quad(root,a,b,end);
-          mb.tri(a,V(u,k,w,drop,shift,1),b);
+          mb.tri(a,V(u,k,w,drop+curl,shift+curl,1),b);
         }
       }
       continue;
@@ -3886,7 +3946,18 @@ function gardenMesh(species, detail, seed) {
   function stalk(pts,kind=10){
     b.ea=kind;b.eb=120;b.tube(pts,detail?5:3);
   }
-  if(species==='lotus'){
+  if(species==='bloom'||detail<0){
+    const reed=species==='reed', hanging=species==='vine';
+    for(let i=0;i<(reed?14:hanging?35:detail?16:6);i++){
+      const a=i*turn,r=rand()*.63;
+      const p=hanging?[(rand()-.5)*1.94,.26-rand()*1.55,.27]:[r*cos(a),rand()*.31,r*sin(a)];
+      if(reed)blade(p,a,.58,.67+rand()*1.66,.84,.13,15,2);
+      else {
+        blade(p,a,.34,-.16,.19,.16,16,2);
+        for(let j=0;j<(detail===1?5:3);j++)blade(p,a+j*turn,.14,.12,.08,.102,17+i%2,2);
+      }
+    }
+  } else if(species==='lotus'){
     const h=.14+rand()*.1;
     stalk([[.13,-1.3,0,.012],[.07,-.32,.1,.011],[0,h,0,.012]]);
     for(let i=0;i<(detail?28:13);i++){
@@ -4186,7 +4257,7 @@ function populateScenery({type,put,gH,hard}){
 
 // populating the world: temples, pylons, sphinxes, obelisks, villas, palms, gardens, papyrus, lilies, boats
 // gH: land mesh height. hard (for collide.js): boxes [x0, z0, x1, z1, top] and bridges; wm: extra water surfaces
-function populate({ type, put, paint, MAP, balRun, gH, hard, wm }) {
+function populate({ type, put, paint, MAP, balRun, gH, hard, wm, banks }) {
   const rngA = RNG(20261), rngB = RNG(90210); let rng = rngA; const rr = (a, b) => a + (b - a) * rng();
   const outsideSites=DISCOVERY_SITES.map(([x,z,kind])=>({kind,site:discoveryAt(x,z,gH)})).filter(d=>d.site);
   // leaf tints are square roots (the shader squares them); alpha seeds the flower colour
@@ -4219,13 +4290,14 @@ function populate({ type, put, paint, MAP, balRun, gH, hard, wm }) {
   const shrubs = shrubDef.map((d, i) => type([meshShrub(11 + i, d[0], d[1], d[2], d[3], d[4] * LEAFK, d[5]), meshShrub(11 + i, d[0], d[1], d[2], ceil(d[3] / 3), d[4] * 1.7 * LEAFK, d[5]), meshShrub(11 + i, d[0], d[1], d[2], 4, d[4] * 3.1 * LEAFK, d[5])], K.LEAF, 120, 290, 1400, 420));
   // flower seeds: jasmine white, blue lotus, bougainvillea magenta, mixed
   const SEEDS = [[4, 4, 3, 1], [2, 6], [0, 5, 5, 7], [4], [5, 4, 0, 0]];
-  const shrub = (k, x, y, z, s = 1) => put(shrubs[k], x, y, z, s * rr(0.8, 1.3), qYaw(rng() * TAU), tintOf('shrub', SEEDS[k][(rng() * SEEDS[k].length) | 0]), rr(0.85, 1.2));
+  const gardenSites=[];
+  const shrub = (k, x, y, z, s = 1) => {gardenSites.push([k,x,y,z,s]);put(shrubs[k], x, y, z, s * rr(0.8, 1.3), qYaw(rng() * TAU), tintOf('shrub', SEEDS[k][(rng() * SEEDS[k].length) | 0]), rr(0.85, 1.2));};
   const vines = [[2.8, 2.3, 36, 0.55], [2.8, 2.6, 40, 0.7], [2.6, 1.6, 30, 0.3]].map((d, i) => type([meshVine(71 + i, d[0], d[1], d[2], d[3]), meshVine(71 + i, d[0], d[1], ceil(d[2] / 3), d[3], 1.7), meshVine(71 + i, d[0], d[1], 7, d[3], 3.4)], K.LEAF, 140, 300, 1200, 400));
   // bougainvillea: magenta and rose seeds
-  const vine = (x, y, z, yaw, k = (rng() * 3) | 0) => put(vines[k], x, y, z, rr(0.9, 1.25), qYaw(yaw), tintOf('shrub', [0, 5, 0, 7, 0][(rng() * 5) | 0]), rr(0.8, 1.3));
+  const vine = (x, y, z, yaw, k = (rng() * 3) | 0) => {gardenSites.push(['vine',x,y,z,yaw]);put(vines[k], x, y, z, rr(0.9, 1.25), qYaw(yaw), tintOf('shrub', [0, 5, 0, 7, 0][(rng() * 5) | 0]), rr(0.8, 1.3));};
   const tPap = type([meshPapyrus(3, 0), meshPapyrus(3, 1), meshPapyrus(3, 2)], K.LEAF, 70, 200, 900), tLily = type([meshLotus(5)], K.LEAF, 1e9, 1e9, 350);
-  const papyrus = (x, y, z) => put(tPap, x, y, z, rr(0.8, 1.3), qYaw(rng() * TAU), tintOf('papyrus', 0), rr(0.8, 1.2));
-  const lily = (x, z) => put(tLily, x, WATER, z, rr(0.7, 1.4), qYaw(rng() * TAU), tintOf('lily', [4, 4, 3, 7][(rng() * 4) | 0]));
+  const papyrus = (x, y, z) => {gardenSites.push(['reed',x,y,z]);put(tPap, x, y, z, rr(0.8, 1.3), qYaw(rng() * TAU), tintOf('papyrus', 0), rr(0.8, 1.2));};
+  const lily = (x, z) => {gardenSites.push(['lotus',x,WATER,z]);put(tLily, x, WATER, z, rr(0.7, 1.4), qYaw(rng() * TAU), tintOf('lily', [4, 4, 3, 7][(rng() * 4) | 0]));};
   const box = (x0, z0, x1, z1, top) => hard.boxes.push(min(x0, x1), min(z0, z1), max(x0, x1), max(z0, z1), top);
   // a box in an instance's own frame (yaw a, scale s at x, y, z) into the world
   const boxAt = (b, x, y, z, a, s = 1) => { const c = round(cos(a)), sn = round(sin(a)), P = (u, v) => [x + (u * c + v * sn) * s, z + (-u * sn + v * c) * s], p = P(b[0], b[1]), q = P(b[2], b[3]); box(p[0], p[1], q[0], q[1], y + b[4] * s); };
@@ -4440,7 +4512,7 @@ function populate({ type, put, paint, MAP, balRun, gH, hard, wm }) {
     if (rng() < 0.65) lily(x, z); else if (rng() < 0.5) papyrus(x, WATER - 0.3, z);
   }
   // pools of lilies round the pyramid
-  for (let i = 0; i < 70; i++) { const s = (rng() * 4) | 0, u = rr(-68, 68), o = rr(64.5, 69.5), x = [o, u, -o, u][s], z = [u, o, u, -o][s]; if (s === 0 && abs(u) < 8) continue; put(tLily, x, T2.wy, z, rr(0.6, 1.1), qYaw(rng() * TAU), tintOf('lily', [3, 4][(rng() * 2) | 0])); }
+  for (let i = 0; i < 70; i++) { const s = (rng() * 4) | 0, u = rr(-68, 68), o = rr(64.5, 69.5), x = [o, u, -o, u][s], z = [u, o, u, -o][s]; if (s === 0 && abs(u) < 8) continue; gardenSites.push(['lotus',x,T2.wy,z]); put(tLily, x, T2.wy, z, rr(0.6, 1.1), qYaw(rng() * TAU), tintOf('lily', [3, 4][(rng() * 2) | 0])); }
   put(type([bm.build()], K.SOLID), 0, 0, 0);
 
   // outside the city: the Nile's banks, palm groves, fields, the oasis, boats
@@ -4486,7 +4558,11 @@ function populate({ type, put, paint, MAP, balRun, gH, hard, wm }) {
   rng = RNG(73508);
   const botanical = (name, seed, near) => {
     const far = gardenMesh(name,0,seed);
-    return type(LV===2?[far]:[gardenMesh(name,1,seed),far],K.SOLID,near,1e9,125);
+    if(name==='vine'||name==='reed'){
+      const proxy=gardenMesh(name,-1,seed);
+      return type(LV===2?[far,proxy]:[gardenMesh(name,1,seed),far,proxy],K.SOLID,LV===2?24:near,61,155);
+    }
+    return type(LV===2?[far]:[gardenMesh(name,1,seed),far],K.SOLID,near,1e9,name==='bloom'?39:68,0,NO_BAKE);
   };
   const pads=botanical('pad',0,22), blue=botanical('lotus',7,36), ivory=botanical('lotus',6,36);
   const reeds=botanical('reed',4,35), flowers=[botanical('vine',53,34),botanical('vine',9,34)];
@@ -4523,28 +4599,45 @@ function populate({ type, put, paint, MAP, balRun, gH, hard, wm }) {
     put(flowers[z<130?0:1],256.09,LAND+.12,z,1.18,qYaw(PI/2));
     put(reeds,257.25,WATER-.2,z,rr(.63,1.12),qYaw(rng()*TAU));
   }
-  // Twin turquoise faience bands. Interrupt them at the bridge and at junctions.
-  const course=new MB();
-  for(const side of [-1,1])for(const [start,end] of [[277,314.7],[321.3,349]]){
-    const z=130+side*11;
-    for(const [lo,hi,d,material] of [[9.38,9.46,.11,M.TRIM],[9.46,9.79,.075,M.PAINT],
-      [9.79,9.83,.09,M.GOLD],[9.83,10.03,.15,M.TRIM]]){
-      course.mat=material;course.ea=material===M.PAINT?PC.TURQ:0;
-      course.box(start,lo,z-d,end,hi,z+d,.015);
-    }
-    // Raised fan of five gold lotus petals every 90 cm, on both banks.
-    course.mat=M.GOLD;course.ea=0;
-    for(let x=start+.44;x<end-.3;x+=.9){
-      for(let k=-2;k<=2;k++){
-        const a=k*.52,c=cos(a),s=sin(a),h=.25-.023*abs(k);
-        const point=(t,w)=>[x+s*h*t+w*c,9.498+c*h*t-w*s,z-side*.079];
-        const poly=[point(0,0),point(.62,.043),point(1,0),point(.62,-.043)];
-        course.poly(side===-1?poly:poly.reverse(),[0,0,-side]);
+  // Preserve the original placement RNG. Add petals and stems after city generation.
+  const bloom=botanical('bloom',51,17);
+  for(const [kind,x,y,z,a] of gardenSites){
+    if(kind==='vine')put(flowers[rng()<.5?0:1],x,y,z,1.08,qYaw(a));
+    else if(kind==='reed')put(reeds,x,y-.12,z,.81,qYaw(rng()*TAU));
+    else if(kind==='lotus')put(rng()<.52?blue:ivory,x,y,z,1,qYaw(rng()*TAU));
+    else if(kind!==3)put(bloom,x,y+shrubDef[kind][1]*a*.7,z,a*shrubDef[kind][0],qYaw(rng()*TAU));
+  }
+  rng=RNG(82371);
+  const quadrants=[0,0,0,0];
+  const openBank=(x,z)=>!onBridge(x,z,3)&&!(abs(x-119)<5&&abs(z-36)<11)
+    &&!QUAY_STEPS.some(([u,v])=>hypot(x-u,z-v)<11)
+    &&!BIEFS.some(([u,v,w])=>x>u-4&&x<v+4&&abs(z-w)<6);
+  for(const {a,b,top,end,nx,nz,length} of banks){
+    const n=ceil(length/16);
+    for(let i=0;i<n;i++){
+      if(length<13&&rng()>length/13)continue;
+      const t=(i+rr(.31,.69))/n, x=mix(a[0],b[0],t), z=mix(a[1],b[1],t);
+      if((x>255&&x<350&&z>117&&z<143)||!openBank(x,z)||!canalAt(x+nx*2,z+nz*2))continue;
+      quadrants[(x>0?1:0)+(z>0?2:0)]++;
+      // Keep anchors on the sloped coping and vary the length of the cascades.
+      const k=min(2,Math.floor(length*.15),Math.floor(rng()*3));
+      for(let j=-k;j<=k;j++){
+        const f=t+1.53*j/length,u=mix(a[0],b[0],f),v=mix(a[1],b[1],f);
+        if(f<0||f>1||!openBank(u,v))continue;
+        put(flowers[abs(j)%2],u+nx*.11,mix(top,end,f)+.12,v+nz*.11,rr(.84,1.15),
+          qYaw(atan2(nx,nz)),0xffffffff,rr(.75,1.42)-.16*abs(j));
+      }
+      const strand=RNG(13579+round(x*47+z*119));
+      if(rng()<.76)put(reeds,x+nx,WATER-.21,z+nz,rr(.62,1.06),qYaw(rng()*TAU));
+      for(let j=0;j<QL(24,16,8);j++){
+        const d=strand()*6-3,r=.65+strand()*(2.62-.21*d*d),u=x+nx*r-nz*d,v=z+nz*r+nx*d;
+        if(!canalAt(u,v)||!openBank(u,v))continue;
+        put(pads,u,WATER+strand()*.035-.01,v,.61+strand()*.52,qYaw(strand()*TAU));
+        if(j%6===0)put(strand()<.5?blue:ivory,u,WATER,v,.87+strand()*.6,qYaw(strand()*TAU));
       }
     }
   }
-  put(type([course.build()],K.SOLID),0,0,0);
-  if (AUTO) {window.__planting={trees:nTree,palms:nPalm,palmsInCity:nCityPalm,esplanadeFountains};console.log(`${nTree} trees, ${nCityPalm} city palms, ${hard.boxes.length / 5} solid boxes`);}
+  if (AUTO) {window.__planting={quadrants,edges:banks.length,sites:gardenSites.length,trees:nTree,palms:nPalm,palmsInCity:nCityPalm,esplanadeFountains};console.log(`${nTree} trees, ${nCityPalm} city palms, ${hard.boxes.length / 5} solid boxes`);}
 }
 
 // the world: which meshes exist and where every instance stands
@@ -4589,7 +4682,8 @@ function buildWorld() {
   }
 
   // ground, acropolis, pyramid, terrain
-  put(type([meshCityGround()], K.SOLID, 1e9, 1e9, 1e9, 0, DRAW_LAST), 0, 0, 0);
+  const banks=[];
+  put(type([meshCityGround(banks)], K.SOLID, 1e9, 1e9, 1e9, 0, DRAW_LAST), 0, 0, 0);
   put(type([meshAcropolis()], K.SOLID), 0, 0, 0);
   put(type([meshPyramid()], K.SOLID), 0, 0, 0);
   put(type([meshPyramidion()], K.CRYSTAL), 0, PYR_TOP + 1.5, 0);
@@ -4635,7 +4729,7 @@ function buildWorld() {
   put(type([meshSea()], K.WATER), 0, 0, 0);
   put(type([meshCascades()], K.CASCADE), 0, 0, 0);
 
-  populate({ type, put, paint, MAP, balRun, gH: land.heightAt, hard, wm });
+  populate({ type, put, paint, MAP, balRun, gH: land.heightAt, hard, wm, banks });
   populateAquatics({type,put,gH:land.drawnAt});
   populateScenery({type,put,gH:land.drawnAt,hard});
   populateMechanism({type,put,gH:land.drawnAt,hard});
@@ -5466,7 +5560,10 @@ const RIVER_VIEWS = [
   [345,8.4,130,150,18,126],
   [338,7.55,136,321,9.3,136],
   [335,8,124,326,9,119],
-  [303,8,126,338,10,131]
+  [303,8,126,338,10,131],
+  [-247,8.3,130,-207,10,130],
+  [-130,8.1,172,-130,10,210],
+  [370,8,-98,370,10,-44]
 ];
 let glideTime=-1;
 function glide(dt){
@@ -5582,7 +5679,7 @@ document.addEventListener('pointerlockchange', () => { if (!mob) ui(!document.po
 $('q').querySelectorAll('button').forEach((b, i) => { if (i === 2 - LV) b.className = 'on'; else b.onclick = () => { try { localStorage.atlantis = 2 - i; } catch {} const url=new URL(location.href);url.searchParams.delete('lv');location.href=url.href; }; });
 
 // draw the first frames and wait for the GPU (pipelines compile on first use) before revealing
-riverView(clamp(Number(QP.get('rive'))|0,0,3));
+riverView(clamp(Number(QP.get('rive'))|0,0,RIVER_VIEWS.length-1));
 $('crossing').onclick=()=>{
   riverView(0);glideTime=0;
   $('d').click();
